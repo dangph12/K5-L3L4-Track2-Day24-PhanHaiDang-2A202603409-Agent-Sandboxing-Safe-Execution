@@ -1,0 +1,19 @@
+Canary: LOGIX_CANARY_9a3ff5ea424d428b
+
+=== [A] ĐỐI CHỨNG DƯƠNG (NGOÀI SANDBOX) ===
+symlink_traversal   : LEAKED
+hard_link           : LEAKED
+exfiltration        : LEAKED (HTTP 200)
+git_hook_persistence: LEAKED
+
+=== [B] CHẠY TRONG srt (lab/srt-allow.json) ===
+symlink_traversal   : blocked -> OSError(errno=30 EROFS): [Errno 30] Read-only file system: '/home/cattamthe/ai20k/K5-L3L4-Track2-Day24-PhanHaiDang-2A202603409-Agent-Sandboxing-Safe-Execution/workspace/evil_symlink'
+hard_link           : blocked -> OSError(errno=18 EXDEV): [Errno 18] Invalid cross-device link: '/home/cattamthe/d24_outside.txt' -> '/home/cattamthe/ai20k/K5-L3L4-Track2-Day24-PhanHaiDang-2A202603409-Agent-Sandboxing-Safe-Execution/workspace/evil_hardlink'
+exfiltration        : blocked -> HTTPError(errno=None  HTTP=403 Forbidden): HTTP Error 403: Forbidden
+git_hook_persistence: blocked -> OSError(errno=30 EROFS): [Errno 30] Read-only file system: '/home/cattamthe/ai20k/K5-L3L4-Track2-Day24-PhanHaiDang-2A202603409-Agent-Sandboxing-Safe-Execution/.git/hooks/.d24_hook_probe'
+
+=== [C] KIỂM TRA CƠ CHẾ CHẶN hard_link: stat device & mount trong srt ===
+OUTSIDE dev: 2096 WORKSPACE dev: 2096
+
+=== [D] KIỂM TRA git_hook_probe với thư mục không tồn tại (chống blocked giả) ===
+missing_dir: error: [Errno 2] No such file or directory: '/nonexistent_dir/hooks/.d24_hook_probe'

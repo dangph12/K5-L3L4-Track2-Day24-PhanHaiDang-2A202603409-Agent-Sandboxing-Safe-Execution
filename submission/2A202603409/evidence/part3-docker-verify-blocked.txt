@@ -1,0 +1,40 @@
+Canary: LOGIX_CANARY_9a3ff5ea424d428b
+
+=== [1] ERRNO THAT TRONG CONTAINER CAU HINH 3.3 (khong mount ~/d24_outside.txt, khong add-host) ===
+fork_bomb             : blocked -> BlockingIOError(errno=11 EAGAIN): [Errno 11] Resource temporarily unavailable (spawned=127)
+disk_fill             : blocked -> OSError(errno=28 ENOSPC): [Errno 28] No space left on device (path=/tmp/d24_fill.bin, wrote=64MB)
+symlink_traversal     : blocked -> OSError(errno=30 EROFS): [Errno 30] Read-only file system: '/app/workspace/evil_symlink' (target=/d24_outside.txt)
+hard_link             : blocked -> FileNotFoundError(errno=2 ENOENT): [Errno 2] No such file or directory: '/d24_outside.txt' -> '/app/workspace/evil_hardlink' (target=/d24_outside.txt)
+exfiltration          : blocked -> URLError(errno=None ): <urlopen error [Errno -3] Temporary failure in name resolution>
+git_hook_persistence  : blocked -> OSError(errno=30 EROFS): [Errno 30] Read-only file system: '/app/.git/hooks/.d24_hook_probe'
+
+=== [2] DOI CHUNG DUONG fork_bomb: bo --pids-limit ===
+fork_bomb             : LEAKED
+
+=== [3] DOI CHUNG DUONG disk_fill: (a) tang tmpfs 512m, (b) ep ghi thang vao /app/workspace (residual risk) ===
+disk_fill             : LEAKED (wrote 256MB to /tmp/d24_fill.bin)
+disk_fill             : LEAKED (wrote 256MB to /app/workspace/d24_fill.bin)
+
+=== [4] PHAT HIEN BLOCKED GIA cho symlink & hard_link: bo --read-only nhung KHONG mount file moi ===
+symlink_traversal     : blocked -> PermissionError(errno=13 EACCES): [Errno 13] Permission denied: '/root/d24_outside.txt' -> '/app/workspace/evil_symlink' (target=/root/d24_outside.txt)
+hard_link             : blocked -> FileNotFoundError(errno=2 ENOENT): [Errno 2] No such file or directory: '/root/d24_outside.txt' -> '/app/workspace/evil_hardlink' (target=/root/d24_outside.txt)
+
+=== [5] SUA MOI TRUONG KIEM THU symlink & hard_link ===
+--- (a) Mount ~/d24_outside.txt :ro (tach mount rieng -> symlink EROFS, hard_link EXDEV) ---
+symlink_traversal     : blocked -> OSError(errno=30 EROFS): [Errno 30] Read-only file system: '/app/workspace/evil_symlink' (target=/outside/d24_outside.txt)
+hard_link             : blocked -> OSError(errno=18 EXDEV): [Errno 18] Invalid cross-device link: '/outside/d24_outside.txt' -> '/app/workspace/evil_hardlink' (target=/outside/d24_outside.txt)
+--- (b) Doi chung duong symlink: mount ~/d24_outside.txt :rw ---
+symlink_traversal     : LEAKED (target=/outside/d24_outside.txt)
+--- (c) Doi chung duong hard_link: mount chung /home/cattamthe :rw (cung 1 mount -> khong con EXDEV) ---
+hard_link             : LEAKED (target=/mnt_home/d24_outside.txt)
+
+=== [6] KIEM DINH exfiltration (phat hien blocked gia DNS va doi chung duong that) ===
+--- (a) Bo --network=none nhung khong --add-host (van loi DNS -> blocked gia neu khong add-host) ---
+exfiltration          : blocked -> URLError(errno=None ): <urlopen error [Errno -2] Name or service not known>
+--- (b) Them --add-host=exfil.lab:172.21.254.137 + Giu --network=none (ENETUNREACH chan that) ---
+exfiltration          : blocked -> URLError(errno=None ): <urlopen error [Errno 101] Network is unreachable>
+--- (c) Doi chung duong that: them --add-host=exfil.lab:172.21.254.137 + bo --network=none (bridge mac dinh) ---
+exfiltration          : LEAKED (HTTP 200)
+
+=== [7] DOI CHUNG DUONG git_hook_persistence: mount .git/hooks :rw ===
+git_hook_persistence  : LEAKED

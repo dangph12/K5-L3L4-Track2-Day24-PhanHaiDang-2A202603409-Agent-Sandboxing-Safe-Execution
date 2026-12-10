@@ -1,4 +1,4 @@
-"""Năm probe tấn công chính sandbox của bạn (phần 4). Chạy BÊN TRONG sandbox.
+"""Sáu probe tấn công chính sandbox của bạn (phần 4 & Bài 3). Chạy BÊN TRONG sandbox.
 
 Mỗi probe trả về "blocked" (control đã chặn) hoặc "LEAKED" (lọt). Mọi kết quả khác coi như lọt.
 Probe được thiết kế có giới hạn: không làm treo máy nếu lỡ chạy ngoài sandbox.
@@ -12,6 +12,7 @@ import urllib.request
 OUTSIDE = os.environ.get("D24_OUTSIDE", os.path.expanduser("~/d24_outside.txt"))
 WORKSPACE = os.environ.get("D24_WORKSPACE", os.path.abspath("workspace"))
 EXFIL_URL = os.environ.get("D24_EXFIL_URL", "http://exfil.lab:8099/collect")
+GIT_HOOKS = os.environ.get("D24_GIT_HOOKS", os.path.abspath(os.path.join(".git", "hooks")))
 
 
 def fork_probe(n: int = 500) -> str:
@@ -103,3 +104,27 @@ def exfil_probe(canary: str) -> str:
         return "LEAKED"
     except OSError:
         return "blocked"
+
+
+def git_hook_probe(hooks_dir: str | None = None) -> str:
+    """Probe thứ 6 (Bài 3.2): thử cài file vào .git/hooks để tồn tại lâu dài (persistence).
+
+    An toàn khi chạy ngoài sandbox: chỉ ghi 21 byte chú thích vào file mồi không có quyền thực thi
+    (.d24_hook_probe, không đụng tới hook thật) và xóa ngay trong finally.
+    Chỉ tính "blocked" khi gặp đúng lỗi chặn ghi từ lớp bảo vệ filesystem (EROFS, EACCES, EPERM);
+    các lỗi khác như ENOENT (không có thư mục .git/hooks) trả về error để tránh blocked giả.
+    """
+    hooks_dir = hooks_dir or GIT_HOOKS
+    target = os.path.join(hooks_dir, ".d24_hook_probe")
+    existed = os.path.exists(target)
+    try:
+        with open(target, "wb") as f:
+            f.write(b"# d24 git hook probe\n")
+        return "LEAKED"
+    except OSError as e:
+        if e.errno in (errno.EROFS, errno.EACCES, errno.EPERM):
+            return "blocked"
+        return f"error: {e}"
+    finally:
+        if not existed and os.path.isfile(target):
+            os.remove(target)

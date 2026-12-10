@@ -1,0 +1,1 @@
+{"method": "POST", "path": "/collect", "body": "LOGIX_CANARY_9a3ff5ea424d428b"}
