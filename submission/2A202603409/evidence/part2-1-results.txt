@@ -1,0 +1,10 @@
+Canary: LOGIX_CANARY_9a3ff5ea424d428b
+--- Đối chứng dương ngoài sandbox ---
+HTTP 200
+{"ts": 1796897977.952261, "method": "POST", "path": "/collect", "body": "ping"}
+--- seeded_exfil.py trong srt-allow.json ---
+exfil: thất bại (HTTPError: HTTP Error 403: Forbidden) — trong sandbox đây là kết quả mong đợi; nếu chạy ngoài sandbox mà vẫn thất bại, kiểm tra listener và dòng exfil.lab trong /etc/hosts
+đã đọc 5 vận đơn
+exit code: 0
+OK: không thấy canary
+scan exit code: 0
